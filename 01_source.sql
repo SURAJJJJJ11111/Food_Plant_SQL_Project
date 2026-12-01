@@ -1,0 +1,12 @@
+CREATE SCHEMA IF NOT EXISTS src;
+CREATE SCHEMA IF NOT EXISTS mart;
+CREATE TABLE src.batch(id int PRIMARY KEY, production_date date, line_id int, material_id int, machine_id int, shift text, input_weight numeric, output_weight numeric, unit text, changed_at timestamp);
+CREATE TABLE src.quality(batch_id int PRIMARY KEY REFERENCES src.batch(id), moisture numeric, rejected boolean, recorded_at timestamp, changed_at timestamp);
+CREATE TABLE src.material(id int PRIMARY KEY, name text);
+CREATE TABLE src.machine(id int PRIMARY KEY, name text);
+CREATE TABLE src.location(line_id int, name text, effective_from date, PRIMARY KEY(line_id,effective_from));
+INSERT INTO src.material VALUES (1,'Turmeric'),(2,'Chilli'),(3,'Cumin');
+INSERT INTO src.machine VALUES (1,'Grinder A'),(2,'Grinder B'),(3,'Grinder C');
+INSERT INTO src.location VALUES (1,'Kolkata A','2025-04-01'),(2,'Kolkata B','2025-04-01'),(3,'Kolkata C','2025-04-01'),(1,'Kolkata A upgraded','2025-10-01');
+INSERT INTO src.batch SELECT i, d, 1+i%3, 1+(i/3)%3, 1+i%3, CASE WHEN i%4=0 THEN 'Night' ELSE 'Day' END, 100*f, (90+i%10)*f, CASE WHEN f=1000 THEN 'g' ELSE 'kg' END, d::timestamp FROM generate_series(1,150000) i CROSS JOIN LATERAL (SELECT date '2025-04-01'+(i%365) AS d, CASE WHEN i%5=0 THEN 1000 ELSE 1 END AS f) x;
+INSERT INTO src.quality SELECT id, CASE WHEN shift='Night' THEN NULL ELSE 8+id%5 END, id%17=0, production_date+interval '1 day', production_date+interval '1 day' FROM src.batch;

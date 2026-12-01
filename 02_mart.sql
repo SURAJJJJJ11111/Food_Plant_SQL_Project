@@ -1,0 +1,10 @@
+CREATE TABLE mart.dim_date AS SELECT d::date AS date_key, date_trunc('month',d)::date AS month_start, CASE WHEN extract(month FROM d)>=4 THEN extract(year FROM d)::int ELSE extract(year FROM d)::int-1 END AS fy_start FROM generate_series(timestamp '2025-04-01',timestamp '2027-03-31',interval '1 day') d;
+ALTER TABLE mart.dim_date ADD PRIMARY KEY(date_key);
+CREATE TABLE mart.dim_material(sk int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, source_id int UNIQUE, name text);
+CREATE TABLE mart.dim_machine(sk int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, source_id int UNIQUE, name text);
+CREATE TABLE mart.dim_location(sk int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, line_id int, name text, valid_from date, valid_to date NOT NULL, UNIQUE(line_id,valid_from));
+CREATE TABLE mart.fact(batch_id int PRIMARY KEY, date_key date NOT NULL REFERENCES mart.dim_date, material_sk int NOT NULL REFERENCES mart.dim_material, machine_sk int NOT NULL REFERENCES mart.dim_machine, location_sk int NOT NULL REFERENCES mart.dim_location, shift text, input_kg numeric NOT NULL, output_kg numeric NOT NULL, moisture numeric, rejected boolean, quality_recorded_at timestamp);
+CREATE TABLE mart.watermark(id int PRIMARY KEY CHECK(id=1), last_seen timestamp NOT NULL);
+INSERT INTO mart.watermark VALUES(1,'1900-01-01');
+CREATE TABLE mart.audit(run_at timestamptz DEFAULT now(), check_name text, failures bigint);
+CREATE INDEX ON mart.fact(date_key);
